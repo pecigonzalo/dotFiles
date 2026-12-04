@@ -19,23 +19,27 @@ return {
     init = function()
       vim.filetype.add({ extension = { templ = "templ", zon = "zig", fs = "fsharp", fsx = "fsharp", fsi = "fsharp" } })
       local format_group = vim.api.nvim_create_augroup("lsp_format_on_save", { clear = true })
-      local function has_formatter(bufnr)
-        local clients = vim.lsp.get_clients and vim.lsp.get_clients({ bufnr = bufnr })
-        if not clients then return false end
-        for _, client in ipairs(clients) do
-          if client.supports_method and client:supports_method("textDocument/formatting") then return true end
-          if client.server_capabilities and client.server_capabilities.documentFormattingProvider then return true end
+      local function get_formatter(bufnr)
+        local fallback
+        for _, client in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
+          if client:supports_method("textDocument/formatting", bufnr) then
+            -- Prefer none-ls formatters (for example, Prettier) over server formatting.
+            if client.name == "null-ls" then return client end
+            fallback = fallback or client
+          end
         end
-        return false
+        return fallback
       end
       vim.api.nvim_create_autocmd("BufWritePre", {
         group = format_group,
         callback = function(event)
-          if not has_formatter(event.buf) then return end
+          local client = get_formatter(event.buf)
+          if not client then return end
           local ok, err = pcall(
             function()
               vim.lsp.buf.format({
                 bufnr = event.buf,
+                id = client.id,
                 async = false,
                 timeout_ms = 10000,
               })
@@ -95,15 +99,13 @@ return {
       })
     end,
     opts = function()
-      local util = require("lspconfig.util")
-      local root_pattern = util.root_pattern
       return {
         -- LSP Server Settings
         ---@type lspconfig.options
         servers = {
           cuepls = {
             cmd = { "cuepls" },
-            root_dir = root_pattern(".git"),
+            root_markers = { ".git" },
             filetypes = { "cue" },
           },
           lua_ls = {
@@ -128,45 +130,49 @@ return {
             },
           },
           gopls = {
-            -- more settings: https://github.com/golang/tools/blob/master/gopls/doc/settings.md
-            analyses = {
-              unreachable = true,
-              nilness = true,
-              unusedparams = true,
-              useany = true,
-              unusedwrite = true,
-              ST1003 = true,
-              undeclaredname = true,
-              fillreturns = true,
-              nonewvars = true,
-              fieldalignment = false,
-              shadow = true,
-              unused = true,
-            },
-            codelenses = {
-              generate = true, -- show the `go generate` lens.
-              gc_details = true, -- Show a code lens toggling the display of gc's choices.
-              test = true,
-              tidy = true,
-              vendor = true,
-              regenerate_cgo = true,
-              upgrade_dependency = true,
-            },
-            usePlaceholders = true,
-            completeUnimported = true,
-            staticcheck = true,
-            matcher = "Fuzzy",
-            diagnosticsDelay = "500ms",
-            symbolMatcher = "fuzzy",
-            buildFlags = { "-tags", "integration" },
-            hints = {
-              assignVariableTypes = true,
-              compositeLiteralFields = true,
-              compositeLiteralTypes = true,
-              constantValues = true,
-              functionTypeParameters = true,
-              parameterNames = true,
-              rangeVariableTypes = true,
+            settings = {
+              -- See https://go.dev/gopls/settings
+              gopls = {
+                analyses = {
+                  unreachable = true,
+                  nilness = true,
+                  unusedparams = true,
+                  useany = true,
+                  unusedwrite = true,
+                  ST1003 = true,
+                  undeclaredname = true,
+                  fillreturns = true,
+                  nonewvars = true,
+                  fieldalignment = false,
+                  shadow = true,
+                  unused = true,
+                },
+                codelenses = {
+                  generate = true, -- show the `go generate` lens.
+                  gc_details = true, -- Show a code lens toggling the display of gc's choices.
+                  test = true,
+                  tidy = true,
+                  vendor = true,
+                  regenerate_cgo = true,
+                  upgrade_dependency = true,
+                },
+                usePlaceholders = true,
+                completeUnimported = true,
+                staticcheck = true,
+                matcher = "Fuzzy",
+                diagnosticsDelay = "500ms",
+                symbolMatcher = "fuzzy",
+                buildFlags = { "-tags", "integration" },
+                hints = {
+                  assignVariableTypes = true,
+                  compositeLiteralFields = true,
+                  compositeLiteralTypes = true,
+                  constantValues = true,
+                  functionTypeParameters = true,
+                  parameterNames = true,
+                  rangeVariableTypes = true,
+                },
+              },
             },
           },
           templ = {},
@@ -207,7 +213,7 @@ return {
           ansiblels = {},
           helm_ls = {
             filetypes = { "gotmpl" },
-            root_dir = root_pattern("Chart.yaml"),
+            root_markers = { "Chart.yaml" },
           },
           terraformls = {},
           dockerls = {},
@@ -267,11 +273,8 @@ return {
 
       -- Nvim 0.12's make_client_capabilities() already includes what completion
       -- engines need (snippetSupport, insertReplaceSupport, resolveSupport).
-      local capabilities = vim.tbl_deep_extend(
-        "force",
-        vim.lsp.protocol.make_client_capabilities(),
-        opts.capabilities or {}
-      )
+      local capabilities =
+        vim.tbl_deep_extend("force", vim.lsp.protocol.make_client_capabilities(), opts.capabilities or {})
 
       capabilities.textDocument = capabilities.textDocument or {}
       capabilities.textDocument.foldingRange = {
