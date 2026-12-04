@@ -8,8 +8,10 @@ with lib;
 let
   cfg = config.my.neovim;
   pathsCfg = config.my.paths;
+  # Nix is the single source for the Tree-sitter parsers and queries on runtimepath.
   treeSitterLanguages = [
     "bash"
+    "c"
     "comment"
     "css"
     "c_sharp"
@@ -52,6 +54,7 @@ let
     "tsx"
     "typescript"
     "vim"
+    "vimdoc"
     "yaml"
     "zig"
   ];

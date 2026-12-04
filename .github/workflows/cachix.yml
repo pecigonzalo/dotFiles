@@ -21,6 +21,9 @@ jobs:
       - name: Evaluate supported outputs
         run: |
           nix flake check --all-systems --no-build --print-build-logs
+      - name: Test Neovim config headlessly
+        run: |
+          nix develop --command nvim --headless --clean -u NONE -l config/nvim/tests/headless.lua
 
   build-home-configuration:
     needs: check-flake

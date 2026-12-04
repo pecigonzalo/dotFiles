@@ -60,6 +60,7 @@ let
           hyperfine
           lefthook
           nixd
+          neovim
           nixfmt
           statix
           stylua

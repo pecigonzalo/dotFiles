@@ -1,39 +1,10 @@
 return {
   {
+    -- Parser and query packages come from the Home Manager Nix module.
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
     lazy = false,
-    build = ":TSUpdate",
     cmd = { "TSUpdate", "TSInstall" },
-    init = function()
-      require("nvim-treesitter").install({
-        "bash",
-        "c",
-        "c_sharp",
-        "fsharp",
-        "go",
-        "gomod",
-        "gotmpl",
-        "hcl",
-        "html",
-        "javascript",
-        "json",
-        "lua",
-        "make",
-        "markdown",
-        "markdown_inline",
-        "python",
-        "rust",
-        "svelte",
-        "terraform",
-        "toml",
-        "tsx",
-        "typescript",
-        "vim",
-        "vimdoc",
-        "yaml",
-      })
-    end,
   },
   {
     "nvim-treesitter/nvim-treesitter-textobjects",
