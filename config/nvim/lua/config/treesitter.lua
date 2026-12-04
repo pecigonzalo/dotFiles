@@ -35,12 +35,10 @@ end
 
 -- Our gotmpl injection (nvim/queries/gotmpl/injections.scm) uses `injection.combined`
 -- so templated YAML is parsed as one coherent document instead of disjoint fragments.
--- Combined injections can produce byte ranges that fall outside the host buffer, which
--- crashes the treesitter highlighter's decoration provider ("Invalid 'col': out of
--- range") on every redraw. Unresolved upstream as of nvim 0.12:
--- https://github.com/neovim/neovim/issues/29550
--- Re-register the highlighter's decoration provider with each callback wrapped in
--- pcall so these crashes are swallowed instead of spamming the log/UI.
+-- Combined injections can produce child ranges outside their parent tree. This remains
+-- tracked upstream: https://github.com/neovim/neovim/issues/32635
+-- Wrap the highlighter's private callbacks to suppress only invalid-range errors; let
+-- unrelated errors surface so this workaround does not hide other Tree-sitter failures.
 local function silence_combined_injection_highlighter_errors()
   local ts_highlighter = require("vim.treesitter.highlighter")
   local ns = vim.api.nvim_create_namespace("nvim.treesitter.highlighter")
@@ -50,6 +48,7 @@ local function silence_combined_injection_highlighter_errors()
     return function(...)
       local ok, result = pcall(fn, ...)
       if ok then return result end
+      if not tostring(result):match("Invalid '[^']+': out of range") then error(result, 0) end
     end
   end
 
