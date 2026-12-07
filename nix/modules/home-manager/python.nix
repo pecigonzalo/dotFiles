@@ -18,7 +18,6 @@ let
     if cfg.packageManager == "all" then
       [
         pkgs.pipenv
-        pkgs.rye
         pkgs.uv
       ]
     else if cfg.packageManager == "pip" then
@@ -27,8 +26,6 @@ let
       [ ] # handled separately with config
     else if cfg.packageManager == "pipenv" then
       [ pkgs.pipenv ]
-    else if cfg.packageManager == "rye" then
-      [ pkgs.rye ]
     else if cfg.packageManager == "uv" then
       [ pkgs.uv ]
     else
@@ -52,7 +49,6 @@ in
         "pip"
         "poetry"
         "pipenv"
-        "rye"
         "uv"
       ];
       default = "all";

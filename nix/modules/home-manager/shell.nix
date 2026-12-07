@@ -177,6 +177,8 @@ in
 
       nushell = {
         enable = true;
+        # Keep the pre-26.11 behavior; silences the legacy-default warning.
+        loadSessionVariables = false;
         plugins = with pkgs.nushellPlugins; [
           formats
           query

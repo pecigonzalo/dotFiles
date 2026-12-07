@@ -31,7 +31,7 @@ in
     parser-directories = [ "${treeSitterGrammarSources}" ];
   };
 
-  services.syncthing = lib.mkIf pkgs.stdenv.isDarwin {
+  services.syncthing = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     enable = true;
     overrideDevices = false;
     overrideFolders = false;
